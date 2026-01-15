@@ -56,18 +56,18 @@ def fastmcp_server() -> FastMCP:
 
 
 class TestClientFromServer:
-    """Tests for Client.from_server() class method."""
+    """Tests for Client() class method."""
 
     @pytest.mark.anyio
     async def test_creates_client(self, fastmcp_server: FastMCP):
         """Test that from_server creates a connected client."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             assert client is not None
 
     @pytest.mark.anyio
     async def test_client_is_initialized(self, fastmcp_server: FastMCP):
         """Test that the client is initialized after entering context."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             caps = client.get_server_capabilities()
             assert caps is not None
             assert caps.tools is not None
@@ -75,7 +75,7 @@ class TestClientFromServer:
     @pytest.mark.anyio
     async def test_with_simple_server(self, simple_server: Server):
         """Test that from_server works with a basic Server instance."""
-        async with Client.from_server(simple_server) as client:
+        async with Client(simple_server) as client:
             assert client is not None
             caps = client.get_server_capabilities()
             assert caps is not None
@@ -87,7 +87,7 @@ class TestClientPing:
     @pytest.mark.anyio
     async def test_ping_returns_empty_result(self, fastmcp_server: FastMCP):
         """Test that ping returns an EmptyResult."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.send_ping()
             assert isinstance(result, EmptyResult)
 
@@ -98,7 +98,7 @@ class TestClientTools:
     @pytest.mark.anyio
     async def test_list_tools(self, fastmcp_server: FastMCP):
         """Test listing tools."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.list_tools()
             assert result.tools is not None
             tool_names = [t.name for t in result.tools]
@@ -110,14 +110,14 @@ class TestClientTools:
         """Test listing tools with pagination params."""
         from mcp.types import PaginatedRequestParams
 
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.list_tools(params=PaginatedRequestParams())
             assert result.tools is not None
 
     @pytest.mark.anyio
     async def test_call_tool(self, fastmcp_server: FastMCP):
         """Test calling a tool."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.call_tool("greet", {"name": "World"})
             assert result.content is not None
             assert len(result.content) > 0
@@ -127,7 +127,7 @@ class TestClientTools:
     @pytest.mark.anyio
     async def test_call_tool_with_multiple_args(self, fastmcp_server: FastMCP):
         """Test calling a tool with multiple arguments."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.call_tool("add", {"a": 5, "b": 3})
             assert result.content is not None
             content_str = str(result.content[0])
@@ -140,7 +140,7 @@ class TestClientResources:
     @pytest.mark.anyio
     async def test_list_resources(self, fastmcp_server: FastMCP):
         """Test listing resources."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.list_resources()
             # FastMCP may have different resource listing behavior
             assert result is not None
@@ -148,7 +148,7 @@ class TestClientResources:
     @pytest.mark.anyio
     async def test_read_resource(self, fastmcp_server: FastMCP):
         """Test reading a resource."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.read_resource(AnyUrl("test://resource"))
             assert result.contents is not None
             assert len(result.contents) > 0
@@ -160,7 +160,7 @@ class TestClientPrompts:
     @pytest.mark.anyio
     async def test_list_prompts(self, fastmcp_server: FastMCP):
         """Test listing prompts."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.list_prompts()
             prompt_names = [p.name for p in result.prompts]
             assert "greeting_prompt" in prompt_names
@@ -168,7 +168,7 @@ class TestClientPrompts:
     @pytest.mark.anyio
     async def test_get_prompt(self, fastmcp_server: FastMCP):
         """Test getting a prompt."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             result = await client.get_prompt("greeting_prompt", {"name": "Alice"})
             assert result.messages is not None
             assert len(result.messages) > 0
@@ -182,14 +182,14 @@ class TestClientSession:
         """Test that the session property returns the ClientSession."""
         from mcp.client.session import ClientSession
 
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             session = client.session
             assert isinstance(session, ClientSession)
 
     @pytest.mark.anyio
     async def test_session_is_same_as_internal(self, fastmcp_server: FastMCP):
         """Test that session property returns consistent instance."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             session1 = client.session
             session2 = client.session
             assert session1 is session2
@@ -206,7 +206,7 @@ class TestClientCallbacks:
         async def logging_callback(params):
             log_messages.append(params)
 
-        async with Client.from_server(
+        async with Client(
             fastmcp_server,
             logging_callback=logging_callback,
         ) as client:
@@ -221,7 +221,7 @@ class TestClientContextManager:
     @pytest.mark.anyio
     async def test_enters_and_exits_cleanly(self, fastmcp_server: FastMCP):
         """Test that the client enters and exits cleanly."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             # Should be able to use client
             await client.send_ping()
         # After exiting, resources should be cleaned up
@@ -230,7 +230,7 @@ class TestClientContextManager:
     async def test_exception_during_use(self, fastmcp_server: FastMCP):
         """Test that exceptions during use don't prevent cleanup."""
         with pytest.raises(Exception):  # May be wrapped in ExceptionGroup by anyio
-            async with Client.from_server(fastmcp_server) as client:
+            async with Client(fastmcp_server) as client:
                 await client.send_ping()
                 raise ValueError("Test exception")
         # Should exit cleanly despite exception
@@ -242,7 +242,7 @@ class TestClientServerCapabilities:
     @pytest.mark.anyio
     async def test_get_server_capabilities_after_init(self, fastmcp_server: FastMCP):
         """Test getting server capabilities after initialization."""
-        async with Client.from_server(fastmcp_server) as client:
+        async with Client(fastmcp_server) as client:
             caps = client.get_server_capabilities()
             assert caps is not None
             # FastMCP should advertise tools capability

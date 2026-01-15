@@ -26,6 +26,6 @@ def mcp_server() -> Server:
 @pytest.mark.anyio
 async def test_memory_server_and_client_connection(mcp_server: Server):
     """Shows how a client and server can communicate over memory streams."""
-    async with Client.from_server(mcp_server) as client:
+    async with Client(mcp_server) as client:
         response = await client.send_ping()
         assert isinstance(response, EmptyResult)

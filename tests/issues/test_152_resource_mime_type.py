@@ -30,7 +30,7 @@ async def test_fastmcp_resource_mime_type():
         return image_bytes
 
     # Test that resources are listed with correct mime type
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # List resources and verify mime types
         resources = await client.list_resources()
         assert resources.resources is not None
@@ -88,7 +88,7 @@ async def test_lowlevel_resource_mime_type():
         raise Exception(f"Resource not found: {uri}")  # pragma: no cover
 
     # Test that resources are listed with correct mime type
-    async with Client.from_server(server) as client:
+    async with Client(server) as client:
         # List resources and verify mime types
         resources = await client.list_resources()
         assert resources.resources is not None

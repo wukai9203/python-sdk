@@ -19,7 +19,7 @@ async def test_simple_echo():
     """Test the simple echo server"""
     from examples.fastmcp.simple_echo import mcp
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         result = await client.call_tool("echo", {"text": "hello"})
         assert len(result.content) == 1
         content = result.content[0]
@@ -32,7 +32,7 @@ async def test_complex_inputs():
     """Test the complex inputs server"""
     from examples.fastmcp.complex_inputs import mcp
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         tank = {"shrimp": [{"name": "bob"}, {"name": "alice"}]}
         result = await client.call_tool("name_shrimp", {"tank": tank, "extra_names": ["charlie"]})
         assert len(result.content) == 3
@@ -49,7 +49,7 @@ async def test_direct_call_tool_result_return():
     """Test the CallToolResult echo server"""
     from examples.fastmcp.direct_call_tool_result_return import mcp
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         result = await client.call_tool("echo", {"text": "hello"})
         assert len(result.content) == 1
         content = result.content[0]
@@ -75,7 +75,7 @@ async def test_desktop(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(Path, "iterdir", lambda self: mock_files)  # type: ignore[reportUnknownArgumentType]
     monkeypatch.setattr(Path, "home", lambda: Path("/fake/home"))
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # Test the sum function
         result = await client.call_tool("sum", {"a": 1, "b": 2})
         assert len(result.content) == 1

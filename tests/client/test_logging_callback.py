@@ -69,7 +69,7 @@ async def test_logging_callback():
         if isinstance(message, Exception):  # pragma: no cover
             raise message
 
-    async with Client.from_server(
+    async with Client(
         server,
         logging_callback=logging_collector,
         message_handler=message_handler,

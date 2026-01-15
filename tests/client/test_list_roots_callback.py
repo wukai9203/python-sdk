@@ -40,7 +40,7 @@ async def test_list_roots_callback():
         return True
 
     # Test with list_roots callback
-    async with Client.from_server(server, list_roots_callback=list_roots_callback) as client:
+    async with Client(server, list_roots_callback=list_roots_callback) as client:
         # Make a request to trigger sampling callback
         result = await client.call_tool("test_list_roots", {"message": "test message"})
         assert result.isError is False
@@ -48,7 +48,7 @@ async def test_list_roots_callback():
         assert result.content[0].text == "true"
 
     # Test without list_roots callback
-    async with Client.from_server(server) as client:
+    async with Client(server) as client:
         # Make a request to trigger sampling callback
         result = await client.call_tool("test_list_roots", {"message": "test message"})
         assert result.isError is True

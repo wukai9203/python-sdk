@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncGenerator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack
 from typing import Any
 
-from anyio.streams.memory import MemoryObjectReceiveStream, MemoryObjectSendStream
 from pydantic import AnyUrl
 
 import mcp.types as types
@@ -22,7 +20,6 @@ from mcp.client.session import (
 from mcp.client.transports.memory import InMemoryTransport
 from mcp.server import Server
 from mcp.server.fastmcp import FastMCP
-from mcp.shared.message import SessionMessage
 from mcp.shared.session import ProgressFnT
 
 logger = logging.getLogger(__name__)
@@ -30,29 +27,28 @@ logger = logging.getLogger(__name__)
 
 class Client:
     """
-    A high-level MCP client that manages transport and session lifecycle.
+    A high-level MCP client for connecting to MCP servers.
 
-    The Client class provides a unified interface for connecting to MCP servers
-    using different transports (in-memory, stdio, HTTP, etc.) and exposes
-    all ClientSession functionality with simpler lifecycle management.
+    The Client class provides a simple interface for testing MCP servers
+    using in-memory transport. Pass a Server or FastMCP instance directly
+    to the constructor.
 
-    Example with in-memory transport (for testing):
+    Example:
         server = FastMCP("test")
 
-        async with Client.from_server(server) as client:
-            tools = await client.list_tools()
-            result = await client.call_tool("my_tool", {"arg": "value"})
+        @server.tool()
+        def add(a: int, b: int) -> int:
+            return a + b
 
-    Example with custom streams:
-        async with Client(read_stream, write_stream) as client:
-            await client.initialize()
-            # Use client...
+        async with Client(server) as client:
+            result = await client.call_tool("add", {"a": 1, "b": 2})
     """
 
     def __init__(
         self,
-        read_stream: MemoryObjectReceiveStream[SessionMessage | Exception],
-        write_stream: MemoryObjectSendStream[SessionMessage],
+        server: Server[Any] | FastMCP,
+        *,
+        raise_exceptions: bool = False,
         read_timeout_seconds: float | None = None,
         sampling_callback: SamplingFnT | None = None,
         list_roots_callback: ListRootsFnT | None = None,
@@ -62,11 +58,11 @@ class Client:
         elicitation_callback: ElicitationFnT | None = None,
     ) -> None:
         """
-        Initialize the client with transport streams.
+        Initialize the client with a server.
 
         Args:
-            read_stream: Stream for receiving messages from the server
-            write_stream: Stream for sending messages to the server
+            server: The MCP server to connect to (Server or FastMCP instance)
+            raise_exceptions: Whether to raise exceptions from the server
             read_timeout_seconds: Timeout for read operations
             sampling_callback: Callback for handling sampling requests
             list_roots_callback: Callback for handling list roots requests
@@ -75,8 +71,8 @@ class Client:
             client_info: Client implementation info to send to server
             elicitation_callback: Callback for handling elicitation requests
         """
-        self._read_stream = read_stream
-        self._write_stream = write_stream
+        self._server = server
+        self._raise_exceptions = raise_exceptions
         self._read_timeout_seconds = read_timeout_seconds
         self._sampling_callback = sampling_callback
         self._list_roots_callback = list_roots_callback
@@ -88,86 +84,40 @@ class Client:
         self._session: ClientSession | None = None
         self._exit_stack: AsyncExitStack | None = None
 
-    @classmethod
-    @asynccontextmanager
-    async def from_server(
-        cls,
-        server: Server[Any] | FastMCP,
-        read_timeout_seconds: float | None = None,
-        sampling_callback: SamplingFnT | None = None,
-        list_roots_callback: ListRootsFnT | None = None,
-        logging_callback: LoggingFnT | None = None,
-        message_handler: MessageHandlerFnT | None = None,
-        client_info: types.Implementation | None = None,
-        raise_exceptions: bool = False,
-        elicitation_callback: ElicitationFnT | None = None,
-    ) -> AsyncGenerator[Client, None]:
-        """
-        Create a client connected to an in-memory server.
-
-        This is a convenience method that creates an in-memory transport,
-        starts the server, and returns an initialized client.
-
-        Args:
-            server: The MCP server to connect to (Server or FastMCP instance)
-            read_timeout_seconds: Timeout for read operations
-            sampling_callback: Callback for handling sampling requests
-            list_roots_callback: Callback for handling list roots requests
-            logging_callback: Callback for handling logging notifications
-            message_handler: Callback for handling raw messages
-            client_info: Client implementation info to send to server
-            raise_exceptions: Whether to raise exceptions from the server
-            elicitation_callback: Callback for handling elicitation requests
-
-        Yields:
-            An initialized Client connected to the server
-
-        Example:
-            server = FastMCP("test")
-
-            @server.tool()
-            def my_tool(arg: str) -> str:
-                return f"Result: {arg}"
-
-            async with Client.from_server(server) as client:
-                result = await client.call_tool("my_tool", {"arg": "value"})
-        """
-        transport = InMemoryTransport(server, raise_exceptions=raise_exceptions)
-        async with transport.connect() as (read_stream, write_stream):
-            client = cls(
-                read_stream=read_stream,
-                write_stream=write_stream,
-                read_timeout_seconds=read_timeout_seconds,
-                sampling_callback=sampling_callback,
-                list_roots_callback=list_roots_callback,
-                logging_callback=logging_callback,
-                message_handler=message_handler,
-                client_info=client_info,
-                elicitation_callback=elicitation_callback,
-            )
-            async with client:
-                await client.initialize()
-                yield client
-
     async def __aenter__(self) -> Client:
         """Enter the async context manager."""
         self._exit_stack = AsyncExitStack()
         await self._exit_stack.__aenter__()
 
-        self._session = await self._exit_stack.enter_async_context(
-            ClientSession(
-                read_stream=self._read_stream,
-                write_stream=self._write_stream,
-                read_timeout_seconds=self._read_timeout_seconds,
-                sampling_callback=self._sampling_callback,
-                list_roots_callback=self._list_roots_callback,
-                logging_callback=self._logging_callback,
-                message_handler=self._message_handler,
-                client_info=self._client_info,
-                elicitation_callback=self._elicitation_callback,
+        try:
+            # Create transport and connect
+            transport = InMemoryTransport(self._server, raise_exceptions=self._raise_exceptions)
+            read_stream, write_stream = await self._exit_stack.enter_async_context(
+                transport.connect()
             )
-        )
-        return self
+
+            # Create session
+            self._session = await self._exit_stack.enter_async_context(
+                ClientSession(
+                    read_stream=read_stream,
+                    write_stream=write_stream,
+                    read_timeout_seconds=self._read_timeout_seconds,
+                    sampling_callback=self._sampling_callback,
+                    list_roots_callback=self._list_roots_callback,
+                    logging_callback=self._logging_callback,
+                    message_handler=self._message_handler,
+                    client_info=self._client_info,
+                    elicitation_callback=self._elicitation_callback,
+                )
+            )
+
+            # Initialize the session
+            await self._session.initialize()
+
+            return self
+        except Exception:
+            await self._exit_stack.__aexit__(None, None, None)
+            raise
 
     async def __aexit__(
         self,
@@ -193,17 +143,6 @@ class Client:
         if self._session is None:
             raise RuntimeError("Client must be used within an async context manager")
         return self._session
-
-    async def initialize(self) -> types.InitializeResult:
-        """
-        Initialize the MCP session with the server.
-
-        This must be called before using other client methods.
-
-        Returns:
-            The initialization result from the server
-        """
-        return await self.session.initialize()
 
     def get_server_capabilities(self) -> types.ServerCapabilities | None:
         """

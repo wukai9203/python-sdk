@@ -30,7 +30,7 @@ async def test_messages_are_executed_concurrently_tools():
         call_order.append("trigger_end")
         return "slow"
 
-    async with Client.from_server(server) as client_session:
+    async with Client(server) as client_session:
         # First tool will wait on event, second will set it
         async with anyio.create_task_group() as tg:
             # Start the tool first (it will wait on event)
@@ -70,7 +70,7 @@ async def test_messages_are_executed_concurrently_tools_and_resources():
         call_order.append("resource_end")
         return "slow"
 
-    async with Client.from_server(server) as client_session:
+    async with Client(server) as client_session:
         # First tool will wait on event, second will set it
         async with anyio.create_task_group() as tg:
             # Start the tool first (it will wait on event)

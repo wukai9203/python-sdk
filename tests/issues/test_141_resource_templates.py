@@ -76,7 +76,7 @@ async def test_resource_template_client_interaction():
     def get_user_profile(user_id: str) -> str:
         return f"Profile for user {user_id}"
 
-    async with Client.from_server(mcp) as session:
+    async with Client(mcp) as session:
 
         # List available resources
         resources = await session.list_resource_templates()

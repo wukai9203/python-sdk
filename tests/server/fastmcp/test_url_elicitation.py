@@ -35,7 +35,7 @@ async def test_url_elicitation_accept():
         assert params.message == "Please provide your API key to continue."
         return ElicitResult(action="accept")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("request_api_key", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -61,7 +61,7 @@ async def test_url_elicitation_decline():
         assert params.mode == "url"
         return ElicitResult(action="decline")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("oauth_flow", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -87,7 +87,7 @@ async def test_url_elicitation_cancel():
         assert params.mode == "url"
         return ElicitResult(action="cancel")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("payment_flow", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -115,7 +115,7 @@ async def test_url_elicitation_helper_function():
     async def elicitation_callback(context: RequestContext[ClientSession, None], params: ElicitRequestParams):
         return ElicitResult(action="accept")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("setup_credentials", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -149,7 +149,7 @@ async def test_url_no_content_in_response():
         # Return without content - this is correct for URL mode
         return ElicitResult(action="accept")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("check_url_response", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -182,7 +182,7 @@ async def test_form_mode_still_works():
         assert params.requestedSchema is not None
         return ElicitResult(action="accept", content={"name": "Alice"})
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("ask_name", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -213,7 +213,7 @@ async def test_elicit_complete_notification():
     async def elicitation_callback(context: RequestContext[ClientSession, None], params: ElicitRequestParams):
         return ElicitResult(action="accept")  # pragma: no cover
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("trigger_elicitation", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -272,7 +272,7 @@ async def test_elicit_url_typed_results():
     async def decline_callback(context: RequestContext[ClientSession, None], params: ElicitRequestParams):
         return ElicitResult(action="decline")
 
-    async with Client.from_server(mcp, elicitation_callback=decline_callback) as client:
+    async with Client(mcp, elicitation_callback=decline_callback) as client:
         result = await client.call_tool("test_decline", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -282,7 +282,7 @@ async def test_elicit_url_typed_results():
     async def cancel_callback(context: RequestContext[ClientSession, None], params: ElicitRequestParams):
         return ElicitResult(action="cancel")
 
-    async with Client.from_server(mcp, elicitation_callback=cancel_callback) as client:
+    async with Client(mcp, elicitation_callback=cancel_callback) as client:
         result = await client.call_tool("test_cancel", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -317,7 +317,7 @@ async def test_deprecated_elicit_method():
         assert params.requestedSchema is not None
         return ElicitResult(action="accept", content={"email": "test@example.com"})
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("use_deprecated_elicit", {})
         assert len(result.content) == 1
         assert isinstance(result.content[0], TextContent)
@@ -344,7 +344,7 @@ async def test_ctx_elicit_url_convenience_method():
         assert params.elicitationId == "ctx-test-001"
         return ElicitResult(action="accept")
 
-    async with Client.from_server(mcp, elicitation_callback=elicitation_callback) as client:
+    async with Client(mcp, elicitation_callback=elicitation_callback) as client:
         result = await client.call_tool("direct_elicit_url", {})
         assert isinstance(result.content[0], TextContent)
         assert result.content[0].text == "Result: accept"

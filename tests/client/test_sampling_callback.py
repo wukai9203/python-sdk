@@ -42,7 +42,7 @@ async def test_sampling_callback():
         return True
 
     # Test with sampling callback
-    async with Client.from_server(server, sampling_callback=sampling_callback) as client:
+    async with Client(server, sampling_callback=sampling_callback) as client:
         # Make a request to trigger sampling callback
         result = await client.call_tool("test_sampling", {"message": "Test message for sampling"})
         assert result.isError is False
@@ -50,7 +50,7 @@ async def test_sampling_callback():
         assert result.content[0].text == "true"
 
     # Test without sampling callback
-    async with Client.from_server(server) as client:
+    async with Client(server) as client:
         # Make a request to trigger sampling callback
         result = await client.call_tool("test_sampling", {"message": "Test message for sampling"})
         assert result.isError is True
@@ -95,7 +95,7 @@ async def test_create_message_backwards_compat_single_content():
         assert not hasattr(result, "content_as_list") or not callable(getattr(result, "content_as_list", None))
         return True
 
-    async with Client.from_server(server, sampling_callback=sampling_callback) as client:
+    async with Client(server, sampling_callback=sampling_callback) as client:
         result = await client.call_tool("test_backwards_compat", {"message": "Test"})
         assert result.isError is False
         assert isinstance(result.content[0], TextContent)

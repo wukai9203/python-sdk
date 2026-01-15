@@ -27,7 +27,7 @@ async def test_url_elicitation_error_thrown_from_tool():
             ]
         )
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # Call the tool - it should raise McpError with URL_ELICITATION_REQUIRED code
         with pytest.raises(McpError) as exc_info:
             await client.call_tool("connect_service", {"service_name": "github"})
@@ -71,7 +71,7 @@ async def test_url_elicitation_error_from_error():
             ]
         )
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # Call the tool and catch the error
         with pytest.raises(McpError) as exc_info:
             await client.call_tool("multi_auth", {})
@@ -97,7 +97,7 @@ async def test_normal_exceptions_still_return_error_result():
     async def failing_tool(ctx: Context[ServerSession, None]) -> str:
         raise ValueError("Something went wrong")
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # Normal exceptions should be returned as error results, not McpError
         result = await client.call_tool("failing_tool", {})
         assert result.isError is True

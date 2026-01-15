@@ -61,7 +61,7 @@ async def test_mime_type_preserved_in_read_resource():
     def my_widget() -> str:
         return "<html><body>Hello MCP-UI</body></html>"
 
-    async with Client.from_server(mcp) as client:
+    async with Client(mcp) as client:
         # Read the resource
         result = await client.read_resource(AnyUrl("ui://my-widget"))
         assert len(result.contents) == 1
