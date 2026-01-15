@@ -77,7 +77,6 @@ async def test_resource_template_client_interaction():
         return f"Profile for user {user_id}"
 
     async with Client(mcp) as session:
-
         # List available resources
         resources = await session.list_resource_templates()
         assert isinstance(resources, ListResourceTemplatesResult)

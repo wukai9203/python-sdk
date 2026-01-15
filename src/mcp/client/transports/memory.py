@@ -33,7 +33,7 @@ class InMemoryTransport:
                 # Use the session...
 
     Or more commonly, use with Client:
-        async with Client.from_server(server) as client:
+        async with Client(server) as client:
             result = await client.call_tool("my_tool", {...})
     """
 

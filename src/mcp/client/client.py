@@ -92,9 +92,7 @@ class Client:
         try:
             # Create transport and connect
             transport = InMemoryTransport(self._server, raise_exceptions=self._raise_exceptions)
-            read_stream, write_stream = await self._exit_stack.enter_async_context(
-                transport.connect()
-            )
+            read_stream, write_stream = await self._exit_stack.enter_async_context(transport.connect())
 
             # Create session
             self._session = await self._exit_stack.enter_async_context(
