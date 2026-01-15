@@ -229,12 +229,10 @@ class TestClientContextManager:
     @pytest.mark.anyio
     async def test_exception_during_use(self, fastmcp_server: FastMCP):
         """Test that exceptions during use don't prevent cleanup."""
-        try:
+        with pytest.raises(Exception):  # May be wrapped in ExceptionGroup by anyio
             async with Client.from_server(fastmcp_server) as client:
                 await client.send_ping()
                 raise ValueError("Test exception")
-        except ValueError:
-            pass
         # Should exit cleanly despite exception
 
 

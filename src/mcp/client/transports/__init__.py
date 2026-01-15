@@ -1,5 +1,5 @@
-"""In-memory transport implementations for MCP clients."""
+"""Transport implementations for MCP clients."""
 
-from mcp.client.transports.memory import InMemoryTransport
+from mcp.client.transports.memory import create_in_memory_transport
 
-__all__ = ["InMemoryTransport"]
+__all__ = ["create_in_memory_transport"]
