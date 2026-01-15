@@ -19,7 +19,7 @@ from mcp.client.session import (
     MessageHandlerFnT,
     SamplingFnT,
 )
-from mcp.client.transports.memory import create_in_memory_transport
+from mcp.client.transports.memory import InMemoryTransport
 from mcp.server import Server
 from mcp.server.fastmcp import FastMCP
 from mcp.shared.message import SessionMessage
@@ -132,9 +132,8 @@ class Client:
             async with Client.from_server(server) as client:
                 result = await client.call_tool("my_tool", {"arg": "value"})
         """
-        async with create_in_memory_transport(
-            server, raise_exceptions=raise_exceptions
-        ) as (read_stream, write_stream):
+        transport = InMemoryTransport(server, raise_exceptions=raise_exceptions)
+        async with transport.connect() as (read_stream, write_stream):
             client = cls(
                 read_stream=read_stream,
                 write_stream=write_stream,

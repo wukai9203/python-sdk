@@ -1,9 +1,9 @@
-"""Tests for in-memory transport."""
+"""Tests for InMemoryTransport."""
 
 import pytest
 from pydantic import AnyUrl
 
-from mcp.client.transports.memory import create_in_memory_transport
+from mcp.client.transports.memory import InMemoryTransport
 from mcp.server import Server
 from mcp.server.fastmcp import FastMCP
 from mcp.types import Resource
@@ -45,20 +45,22 @@ def fastmcp_server() -> FastMCP:
     return server
 
 
-class TestCreateInMemoryTransport:
-    """Tests for the create_in_memory_transport function."""
+class TestInMemoryTransport:
+    """Tests for the InMemoryTransport class."""
 
     @pytest.mark.anyio
     async def test_with_server(self, simple_server: Server):
         """Test creating transport with a Server instance."""
-        async with create_in_memory_transport(simple_server) as (read_stream, write_stream):
+        transport = InMemoryTransport(simple_server)
+        async with transport.connect() as (read_stream, write_stream):
             assert read_stream is not None
             assert write_stream is not None
 
     @pytest.mark.anyio
     async def test_with_fastmcp(self, fastmcp_server: FastMCP):
         """Test creating transport with a FastMCP instance."""
-        async with create_in_memory_transport(fastmcp_server) as (read_stream, write_stream):
+        transport = InMemoryTransport(fastmcp_server)
+        async with transport.connect() as (read_stream, write_stream):
             assert read_stream is not None
             assert write_stream is not None
 
@@ -67,7 +69,8 @@ class TestCreateInMemoryTransport:
         """Test that the server is running and responding to requests."""
         from mcp.client.session import ClientSession
 
-        async with create_in_memory_transport(fastmcp_server) as (read_stream, write_stream):
+        transport = InMemoryTransport(fastmcp_server)
+        async with transport.connect() as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 result = await session.initialize()
                 assert result is not None
@@ -78,7 +81,8 @@ class TestCreateInMemoryTransport:
         """Test listing tools through the transport."""
         from mcp.client.session import ClientSession
 
-        async with create_in_memory_transport(fastmcp_server) as (read_stream, write_stream):
+        transport = InMemoryTransport(fastmcp_server)
+        async with transport.connect() as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 tools_result = await session.list_tools()
@@ -91,10 +95,19 @@ class TestCreateInMemoryTransport:
         """Test calling a tool through the transport."""
         from mcp.client.session import ClientSession
 
-        async with create_in_memory_transport(fastmcp_server) as (read_stream, write_stream):
+        transport = InMemoryTransport(fastmcp_server)
+        async with transport.connect() as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 result = await session.call_tool("greet", {"name": "World"})
                 assert result is not None
                 assert len(result.content) > 0
                 assert "Hello, World!" in str(result.content[0])
+
+    @pytest.mark.anyio
+    async def test_raise_exceptions(self, fastmcp_server: FastMCP):
+        """Test that raise_exceptions parameter is passed through."""
+        transport = InMemoryTransport(fastmcp_server, raise_exceptions=True)
+        # Just verify the transport can be created with the parameter
+        async with transport.connect() as (read_stream, write_stream):
+            assert read_stream is not None
