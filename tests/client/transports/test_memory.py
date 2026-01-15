@@ -109,5 +109,5 @@ class TestInMemoryTransport:
         """Test that raise_exceptions parameter is passed through."""
         transport = InMemoryTransport(fastmcp_server, raise_exceptions=True)
         # Just verify the transport can be created with the parameter
-        async with transport.connect() as (read_stream, write_stream):
+        async with transport.connect() as (read_stream, _write_stream):
             assert read_stream is not None

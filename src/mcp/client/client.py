@@ -193,7 +193,7 @@ class Client:
         if params is not None:
             return await self.session.list_resources(params=params)
         elif cursor is not None:
-            return await self.session.list_resources(cursor)
+            return await self.session.list_resources(cursor)  # pyright: ignore[reportDeprecated]
         else:
             return await self.session.list_resources()
 
@@ -216,7 +216,7 @@ class Client:
         if params is not None:
             return await self.session.list_resource_templates(params=params)
         elif cursor is not None:
-            return await self.session.list_resource_templates(cursor)
+            return await self.session.list_resource_templates(cursor)  # pyright: ignore[reportDeprecated]
         else:
             return await self.session.list_resource_templates()
 
@@ -289,7 +289,7 @@ class Client:
         if params is not None:
             return await self.session.list_prompts(params=params)
         elif cursor is not None:
-            return await self.session.list_prompts(cursor)
+            return await self.session.list_prompts(cursor)  # pyright: ignore[reportDeprecated]
         else:
             return await self.session.list_prompts()
 
@@ -352,7 +352,7 @@ class Client:
         if params is not None:
             return await self.session.list_tools(params=params)
         elif cursor is not None:
-            return await self.session.list_tools(cursor)
+            return await self.session.list_tools(cursor)  # pyright: ignore[reportDeprecated]
         else:
             return await self.session.list_tools()
 

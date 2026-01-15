@@ -3,6 +3,7 @@
 import pytest
 from pydantic import AnyUrl
 
+import mcp.types as types
 from mcp.client.client import Client
 from mcp.server import Server
 from mcp.server.fastmcp import FastMCP
@@ -201,9 +202,9 @@ class TestClientCallbacks:
     @pytest.mark.anyio
     async def test_logging_callback(self, fastmcp_server: FastMCP):
         """Test that logging callback is called."""
-        log_messages = []
+        log_messages: list[types.LoggingMessageNotificationParams] = []
 
-        async def logging_callback(params):
+        async def logging_callback(params: types.LoggingMessageNotificationParams) -> None:
             log_messages.append(params)
 
         async with Client(
