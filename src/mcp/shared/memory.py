@@ -4,6 +4,7 @@ In-memory transports
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -57,10 +58,30 @@ async def create_connected_server_and_client_session(
     raise_exceptions: bool = False,
     elicitation_callback: ElicitationFnT | None = None,
 ) -> AsyncGenerator[ClientSession, None]:
-    """Creates a ClientSession that is connected to a running MCP server."""
+    """Creates a ClientSession that is connected to a running MCP server.
 
-    # TODO(Marcelo): we should have a proper `Client` that can use this "in-memory transport",
-    # and we should expose a method in the `FastMCP` so we don't access a private attribute.
+    .. deprecated::
+        Use :class:`mcp.client.Client` with :meth:`Client.from_server` instead.
+        This function will be removed in a future version.
+
+        Example migration::
+
+            # Before
+            async with create_connected_server_and_client_session(server) as session:
+                result = await session.call_tool("my_tool", {...})
+
+            # After
+            from mcp import Client
+            async with Client.from_server(server) as client:
+                result = await client.call_tool("my_tool", {...})
+    """
+    warnings.warn(
+        "create_connected_server_and_client_session is deprecated. "
+        "Use Client.from_server(server) instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+
     if isinstance(server, FastMCP):  # pragma: no cover
         server = server._mcp_server  # type: ignore[reportPrivateUsage]
 
